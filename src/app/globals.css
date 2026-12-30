@@ -120,3 +120,30 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ─── Mobile dialog: slide-up sheet animation (native app feel) ─── */
+/* Replaces the zoom animation with a bottom sheet slide on phones. */
+@media (max-width: 639px) {
+  [data-slot="dialog-content"][data-state="open"] {
+    --tw-enter-scale: 1;
+    --tw-enter-translate-y: 2rem;
+  }
+  [data-slot="dialog-content"][data-state="closed"] {
+    --tw-exit-scale: 1;
+    --tw-exit-translate-y: 2rem;
+  }
+}
+
+/* Hide scrollbars on horizontal chip strips (keeps layout tidy) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth momentum scrolling on iOS for dialog content */
+.overscroll-contain {
+  -webkit-overflow-scrolling: touch;
+}

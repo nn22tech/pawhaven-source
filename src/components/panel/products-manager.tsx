@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, Pencil, Trash2, Search, Loader2, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Loader2, Package, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +12,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatCurrency } from "@/lib/format";
 import { ProductEditor } from "./product-editor";
+import { ShareDialog } from "./share-dialog";
 import { toast } from "sonner";
 import type { Category, ProductMedia } from "@prisma/client";
 
 interface ProductRow {
   id: string;
   name: string;
+  slug: string;
   price: number;
   type: string;
   status: string;
@@ -34,27 +36,22 @@ export function ProductsManager({ categories }: { categories: Category[] }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [shareProduct, setShareProduct] = useState<ProductRow | null>(null);
 
-  // Admin listing includes all statuses via dedicated fetch
+  // Admin listing includes all statuses via dedicated staff endpoint
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/products/admin");
-      let data: any;
-      if (res.ok) {
-        data = await res.json();
-      } else {
-        // fallback: public list
-        const r2 = await fetch("/api/products?search=" + encodeURIComponent(search));
-        data = await r2.json();
-      }
+      if (!res.ok) throw new Error();
+      const data = await res.json();
       setProducts(data.products || []);
     } catch {
       toast.error("Failed to load products");
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, []);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -145,6 +142,9 @@ export function ProductsManager({ categories }: { categories: Category[] }) {
                       </td>
                       <td className="p-3">
                         <div className="flex justify-end gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => setShareProduct(p)} aria-label="Share links & QR">
+                            <Share2 className="h-4 w-4" />
+                          </Button>
                           <Button size="icon" variant="ghost" onClick={() => { setEditing(p); setEditorOpen(true); }} aria-label="Edit">
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -168,6 +168,12 @@ export function ProductsManager({ categories }: { categories: Category[] }) {
         categories={categories}
         product={editing}
         onSaved={loadAll}
+      />
+
+      <ShareDialog
+        open={!!shareProduct}
+        onOpenChange={(v) => !v && setShareProduct(null)}
+        product={shareProduct ? { id: shareProduct.id, name: shareProduct.name, slug: shareProduct.slug, type: shareProduct.type } : null}
       />
 
       <AlertDialog open={!!deleteId} onOpenChange={(v) => !v && setDeleteId(null)}>

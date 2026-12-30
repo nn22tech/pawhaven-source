@@ -11,6 +11,7 @@ import { Trash2, Plus, Minus, ShoppingCart, Mail, Loader2, ArrowLeft } from "luc
 import { useCart } from "@/lib/cart-store";
 import { formatCurrency } from "@/lib/format";
 import { toast } from "sonner";
+import { SmartImage } from "@/components/smart-image";
 
 export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const items = useCart((s) => s.items);
@@ -88,10 +89,9 @@ export function CartDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
                 <ul className="space-y-3">
                   {items.map((i) => (
                     <li key={i.id} className="flex gap-3 rounded-lg border p-2">
-                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded bg-muted">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded bg-muted">
                         {i.image && (
-                           
-                          <img src={i.image} alt={i.name} className="h-full w-full object-cover" />
+                          <SmartImage src={i.image} alt={i.name} sizes="64px" loading="lazy" className="h-full w-full object-cover" />
                         )}
                       </div>
                       <div className="flex flex-1 flex-col">

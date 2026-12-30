@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, X, GripVertical, Star, Loader2, Image as ImageIcon, Video, Save } from "lucide-react";
+import { Upload, X, GripVertical, Loader2, Image as ImageIcon, Video, Save } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Category, ProductMedia } from "@prisma/client";
@@ -50,6 +50,11 @@ interface ProductEditorProps {
     gender: string | null;
     vaccinated: boolean | null;
     neutered: boolean | null;
+    temperament: string | null;
+    goodWithKids: boolean | null;
+    goodWithDogs: boolean | null;
+    goodWithCats: boolean | null;
+    sizeWhenGrown: string | null;
     brand: string | null;
     stock: number;
     categoryId: string;
@@ -64,6 +69,8 @@ const empty = {
   name: "", description: "", price: 0, compareAtPrice: "" as string | number,
   type: "SUPPLY", breed: "", age: "", color: "", gender: "",
   vaccinated: false, neutered: false, brand: "", stock: 1,
+  temperament: "", sizeWhenGrown: "",
+  goodWithKids: "", goodWithDogs: "", goodWithCats: "",
   categoryId: "", featured: false, status: "ACTIVE",
 };
 
@@ -86,6 +93,10 @@ export function ProductEditor({ open, onOpenChange, categories, product, onSaved
         breed: product.breed ?? "", age: product.age ?? "", color: product.color ?? "",
         gender: product.gender ?? "", vaccinated: product.vaccinated ?? false,
         neutered: product.neutered ?? false, brand: product.brand ?? "",
+        temperament: product.temperament ?? "", sizeWhenGrown: product.sizeWhenGrown ?? "",
+        goodWithKids: product.goodWithKids == null ? "" : product.goodWithKids ? "yes" : "no",
+        goodWithDogs: product.goodWithDogs == null ? "" : product.goodWithDogs ? "yes" : "no",
+        goodWithCats: product.goodWithCats == null ? "" : product.goodWithCats ? "yes" : "no",
         stock: product.stock, categoryId: product.categoryId ?? "",
         featured: product.featured, status: product.status,
       });
@@ -150,6 +161,9 @@ export function ProductEditor({ open, onOpenChange, categories, product, onSaved
         price: Number(form.price),
         compareAtPrice: form.compareAtPrice === "" ? null : Number(form.compareAtPrice),
         stock: Number(form.stock),
+        goodWithKids: form.goodWithKids === "" ? null : form.goodWithKids === "yes",
+        goodWithDogs: form.goodWithDogs === "" ? null : form.goodWithDogs === "yes",
+        goodWithCats: form.goodWithCats === "" ? null : form.goodWithCats === "yes",
         media: media.map((m) => ({ url: m.url, type: m.type })),
       };
       const url = product ? `/api/products/${product.id}` : "/api/products";
@@ -185,11 +199,12 @@ export function ProductEditor({ open, onOpenChange, categories, product, onSaved
             <div>
               <Label className="mb-2 block">Photos & Videos</Label>
               <div className="rounded-lg border-2 border-dashed p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Drag to reorder. The first item is the main image shown on the card.
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <p className="max-w-[26rem] text-xs leading-relaxed text-muted-foreground">
+                    Drag to reorder — the <strong>first photo is the cover</strong> shown on the site grid.
+                    Recommended: <strong>4–8 photos per pet</strong> (cover shot, side, face close-up, in-action). Visitors can swipe through all of them.
                   </p>
-                  <label className="inline-flex cursor-pointer">
+                  <label className="inline-flex shrink-0 cursor-pointer">
                     <input
                       type="file"
                       accept="image/*,video/*"
@@ -277,20 +292,34 @@ export function ProductEditor({ open, onOpenChange, categories, product, onSaved
             </div>
 
             {isPet && (
-              <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
-                <Field label="Breed"><Input value={form.breed} onChange={(e) => set("breed", e.target.value)} /></Field>
-                <Field label="Age"><Input value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="e.g. 8 weeks" /></Field>
-                <Field label="Color"><Input value={form.color} onChange={(e) => set("color", e.target.value)} /></Field>
-                <Field label="Gender">
-                  <Select value={form.gender || "_"} onValueChange={(v) => set("gender", v === "_" ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="_">—</SelectItem>
-                      <SelectItem value="Male">Male</SelectItem>
-                      <SelectItem value="Female">Female</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
+              <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Breed"><Input value={form.breed} onChange={(e) => set("breed", e.target.value)} /></Field>
+                  <Field label="Age"><Input value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="e.g. 8 weeks" /></Field>
+                  <Field label="Color"><Input value={form.color} onChange={(e) => set("color", e.target.value)} /></Field>
+                  <Field label="Gender">
+                    <Select value={form.gender || "_"} onValueChange={(v) => set("gender", v === "_" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_">—</SelectItem>
+                        <SelectItem value="Male">Male</SelectItem>
+                        <SelectItem value="Female">Female</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Temperament"><Input value={form.temperament} onChange={(e) => set("temperament", e.target.value)} placeholder="e.g. Friendly & energetic" /></Field>
+                  <Field label="Size when grown">
+                    <Select value={form.sizeWhenGrown || "_"} onValueChange={(v) => set("sizeWhenGrown", v === "_" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_">—</SelectItem>
+                        <SelectItem value="Small">Small</SelectItem>
+                        <SelectItem value="Medium">Medium</SelectItem>
+                        <SelectItem value="Large">Large</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
                 <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
                   <Label className="text-sm">Vaccinated</Label>
                   <Switch checked={!!form.vaccinated} onCheckedChange={(v) => set("vaccinated", v)} />
@@ -298,6 +327,38 @@ export function ProductEditor({ open, onOpenChange, categories, product, onSaved
                 <div className="flex items-center justify-between rounded-md border bg-background px-3 py-2">
                   <Label className="text-sm">Neutered / Spayed</Label>
                   <Switch checked={!!form.neutered} onCheckedChange={(v) => set("neutered", v)} />
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Field label="Good with kids">
+                    <Select value={form.goodWithKids || "_"} onValueChange={(v) => set("goodWithKids", v === "_" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Unknown" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_">Unknown</SelectItem>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Good with dogs">
+                    <Select value={form.goodWithDogs || "_"} onValueChange={(v) => set("goodWithDogs", v === "_" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Unknown" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_">Unknown</SelectItem>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Good with cats">
+                    <Select value={form.goodWithCats || "_"} onValueChange={(v) => set("goodWithCats", v === "_" ? "" : v)}>
+                      <SelectTrigger><SelectValue placeholder="Unknown" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_">Unknown</SelectItem>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
                 </div>
               </div>
             )}
@@ -339,7 +400,11 @@ function SortableMedia({ item, isMain, onRemove }: { item: MediaItem; isMain: bo
         <img src={item.url} alt="" className="h-full w-full object-cover" />
       )}
       <div className="absolute left-1 top-1 flex gap-1">
-        {isMain && <Badge className="bg-amber-500 px-1 py-0 text-[10px] text-white"><Star className="mr-0.5 h-2.5 w-2.5" />Main</Badge>}
+        {isMain && (
+          <Badge className="bg-amber-500 gap-1 px-1.5 py-0 text-[10px] text-white">
+            <ImageIcon className="h-2.5 w-2.5" /> Cover
+          </Badge>
+        )}
       </div>
       <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/0 opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
         <button {...attributes} {...listeners} className="cursor-grab rounded bg-white/90 p-1 text-black" aria-label="Drag to reorder">

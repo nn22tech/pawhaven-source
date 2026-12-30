@@ -5,37 +5,9 @@ import { slugify } from "@/lib/format";
 import { bustProductsCache, bustCategoriesCache } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 
-/** GET /api/products — public list with filters: category, type, search, featured */
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const category = searchParams.get("category");
-  const type = searchParams.get("type");
-  const search = searchParams.get("search");
-  const featured = searchParams.get("featured");
-
-  const where: any = { status: "ACTIVE" };
-  if (type) where.type = type;
-  if (featured === "true") where.featured = true;
-  if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { description: { contains: search } },
-      { breed: { contains: search } },
-      { brand: { contains: search } },
-    ];
-  }
-  if (category) {
-    const cat = await db.category.findUnique({ where: { slug: category } });
-    if (cat) where.categoryId = cat.id;
-  }
-
-  const products = await db.product.findMany({
-    where,
-    include: { media: { orderBy: { order: "asc" } }, category: true },
-    orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json({ products });
-}
+// NOTE: the storefront is server-rendered (ISR) and never fetches products
+// over HTTP, so there is intentionally no public GET handler on this route.
+// Staff listing/search lives at GET /api/products/admin.
 
 /** POST /api/products — staff only (admin + moderator) */
 export async function POST(req: NextRequest) {
@@ -57,6 +29,11 @@ export async function POST(req: NextRequest) {
       gender: body.gender || null,
       vaccinated: body.vaccinated ?? null,
       neutered: body.neutered ?? null,
+      temperament: body.temperament || null,
+      goodWithKids: body.goodWithKids ?? null,
+      goodWithDogs: body.goodWithDogs ?? null,
+      goodWithCats: body.goodWithCats ?? null,
+      sizeWhenGrown: body.sizeWhenGrown || null,
       brand: body.brand || null,
       stock: Number(body.stock) || 1,
       categoryId: body.categoryId,

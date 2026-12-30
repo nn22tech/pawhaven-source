@@ -30,12 +30,15 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — NEVER commit real secrets; only the example is tracked
 .env*
+!.env.example
 
 # vercel
 .vercel
 
+# local databases (dev artifacts)
+/db
 
 # typescript
 *.tsbuildinfo
@@ -50,5 +53,15 @@ test
 prompt
 
 server.log
-# Skills directory
+
+# sandbox / editor scaffolding (not part of the app)
 /skills/
+/.zscripts/
+/upload/
+/download/
+/examples/
+/mini-services/
+/tests/
+Caddyfile
+worklog.md
+pawhaven-source-v*.zip

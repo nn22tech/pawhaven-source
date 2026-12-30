@@ -45,8 +45,10 @@ export const authOptions: NextAuthOptions = {
     // race conditions on Vercel serverless)
     updateAge: 5 * 60,
   },
-  secret:
-    process.env.NEXTAUTH_SECRET || "pawhaven-dev-secret-change-in-production",
+  // SECURITY: no fallback secret in production. If NEXTAUTH_SECRET is
+  // missing on Vercel, sessions fail loudly instead of being signed with
+  // a publicly-known constant (which would let anyone forge an ADMIN JWT).
+  secret: process.env.NEXTAUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "pawhaven-dev-secret"),
   pages: {
     signIn: "/login",
   },

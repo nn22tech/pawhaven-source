@@ -1,5 +1,6 @@
 // Prisma schema for PawHaven Pet Adoption & Supplies
 // Uses PostgreSQL (Neon) for both local dev and production.
+// To use SQLite locally instead, run: bun run db:use-sqlite
 
 generator client {
   provider = "prisma-client-js"
@@ -50,6 +51,12 @@ model Product {
   gender         String?
   vaccinated     Boolean?
   neutered       Boolean?
+  // Pet bio extras (shown on detail + adoption page)
+  temperament    String?   // e.g. "Friendly & energetic"
+  goodWithKids   Boolean?
+  goodWithDogs   Boolean?
+  goodWithCats   Boolean?
+  sizeWhenGrown  String?   // Small | Medium | Large
   // Supply-specific
   brand          String?
   // Common
@@ -108,31 +115,39 @@ model AdoptionApplication {
 }
 
 // ─── Site Settings (singleton) ─────────────────────────────────
+// Controls everything customizable: name, logo, favicon, colors,
+// fonts, hero, footer, social links, layout.
 model SiteSettings {
   id              String   @id @default("singleton")
   siteName        String   @default("PawHaven")
   siteTagline     String   @default("Where Every Pet Finds a Home")
   logoUrl         String?
   faviconUrl      String?
-  primaryColor    String   @default("")
+  // Theme customization
+  primaryColor    String   @default("") // empty = default theme
   accentColor     String   @default("")
   fontHeading     String   @default("geist")
   fontBody        String   @default("geist")
   borderRadius    String   @default("0.625rem")
+  // Hero section
   heroTitle       String   @default("Find Your New Best Friend")
   heroSubtitle    String   @default("Adopt a loving pet or shop premium supplies — all in one place.")
   heroImageUrl    String?
   heroCtaText     String   @default("Browse Pets")
+  // Footer
   footerText      String   @default("© PawHaven. All rights reserved.")
   contactEmail    String   @default("orders@pawhaven.example")
   contactPhone    String?
   address         String?
+  // Social
   socialFacebook  String?
   socialTwitter   String?
   socialInstagram String?
   socialYoutube   String?
+  // Feature toggles
   showFeatured    Boolean  @default(true)
   showCategories  Boolean  @default(true)
+  // Order email recipient
   orderEmail      String   @default("orders@pawhaven.example")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

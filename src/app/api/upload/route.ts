@@ -6,14 +6,24 @@ import crypto from "crypto";
  * POST /api/upload — staff only.
  * Accepts multipart/form-data with field `files` (one or many).
  *
- * STORAGE STRATEGY (optimized for Neon free tier):
- *  - Production (Vercel): Uses Vercel Blob — files stored in Blob storage,
- *    only the URL is saved to Neon. Zero database bloat.
- *  - Local dev (no Blob token): Saves to /public/uploads.
+ * STORAGE:
+ *  - Production (Vercel): Uses Vercel Blob (requires BLOB_READ_WRITE_TOKEN)
+ *  - Local dev (no Blob token): Saves to /public/uploads
  *
- * Previous base64 fallback removed — it bloated the Neon database and
- * consumed all free-tier compute hours.
+ * If BLOB_READ_WRITE_TOKEN is not set on Vercel, uploads will fail with
+ * a clear error message. Set it up in Vercel → Storage → Create Blob Store.
  */
+
+// Only these file extensions may be stored (checked after the MIME check)
+const IMAGE_EXT = new Set(["jpg", "jpeg", "png", "webp", "gif", "svg", "avif"]);
+const VIDEO_EXT = new Set(["mp4", "webm", "mov", "m4v"]);
+
+function safeExt(file: File, isVideo: boolean): string {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (isVideo ? VIDEO_EXT.has(ext) : IMAGE_EXT.has(ext)) return ext;
+  return isVideo ? "mp4" : "jpg"; // unknown/unsafe ext → neutral default
+}
+
 export async function POST(req: NextRequest) {
   const user = await requireStaff();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -24,6 +34,9 @@ export async function POST(req: NextRequest) {
 
   const MAX = 10 * 1024 * 1024; // 10MB per file
   const results: { url: string; type: "IMAGE" | "VIDEO"; name: string }[] = [];
+
+  const hasBlobToken = !!process.env.BLOB_READ_WRITE_TOKEN;
+  const isVercel = process.env.VERCEL === "1" || !!process.env.VERCEL_URL;
 
   for (const file of files) {
     if (file.size > MAX) {
@@ -41,13 +54,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    // Try Vercel Blob first (production)
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
+    // Use Vercel Blob if token is configured
+    if (hasBlobToken) {
       try {
         const { put } = await import("@vercel/blob");
-        const ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
+        const ext = safeExt(file, isVideo);
         const blobName = `uploads/${crypto.randomBytes(12).toString("hex")}.${ext}`;
         const blob = await put(blobName, file, {
           access: "public",
@@ -56,24 +67,36 @@ export async function POST(req: NextRequest) {
         });
         results.push({ url: blob.url, type: isVideo ? "VIDEO" : "IMAGE", name: file.name });
         continue;
-      } catch (e) {
-        console.error("Blob upload failed, falling back to local:", e);
+      } catch (e: any) {
+        console.error("Blob upload failed:", e);
+        return NextResponse.json(
+          { error: `Blob upload failed: ${e.message}. Check that your Blob store is connected to this project in Vercel.` },
+          { status: 500 }
+        );
       }
     }
 
-    // Fallback: local filesystem (dev only)
+    // No Blob token — on Vercel this is an error (filesystem is read-only)
+    if (isVercel) {
+      return NextResponse.json(
+        { error: "Image uploads require Vercel Blob. Go to Vercel Dashboard → your project → Storage → Create Blob Store → connect it to your project. This sets BLOB_READ_WRITE_TOKEN automatically." },
+        { status: 500 }
+      );
+    }
+
+    // Local dev fallback — save to /public/uploads
     try {
       const { writeFile, mkdir } = await import("fs/promises");
       const path = await import("path");
       const uploadDir = path.join(process.cwd(), "public", "uploads");
       await mkdir(uploadDir, { recursive: true });
-      const ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
+      const ext = safeExt(file, isVideo);
       const name = `${crypto.randomBytes(12).toString("hex")}.${ext}`;
-      await writeFile(path.join(uploadDir, name), buffer);
+      await writeFile(path.join(uploadDir, name), Buffer.from(await file.arrayBuffer()));
       results.push({ url: `/uploads/${name}`, type: isVideo ? "VIDEO" : "IMAGE", name: file.name });
-    } catch {
+    } catch (e: any) {
       return NextResponse.json(
-        { error: "Upload failed. Set BLOB_READ_WRITE_TOKEN in Vercel for production uploads." },
+        { error: `Upload failed: ${e.message}` },
         { status: 500 }
       );
     }

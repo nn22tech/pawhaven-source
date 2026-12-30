@@ -71,10 +71,19 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           </div>
 
           <div>
-            <h4 className="mb-3 text-sm font-semibold">Our Promise</h4>
+            <h4 className="mb-3 text-sm font-semibold">Explore</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
+              <li>
+                <a href="/adopt" className="font-medium text-foreground/80 transition-colors hover:text-primary">
+                  Adopt a Pet
+                </a>
+              </li>
+              <li>
+                <a href="/" className="transition-colors hover:text-foreground">
+                  Browse Pets &amp; Supplies
+                </a>
+              </li>
               <li>Healthy, vaccinated pets</li>
-              <li>Premium quality supplies</li>
               <li>Loving, caring support</li>
             </ul>
           </div>

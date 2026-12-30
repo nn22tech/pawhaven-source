@@ -5,19 +5,9 @@ import { slugify } from "@/lib/format";
 import { bustProductsCache, bustCategoriesCache } from "@/lib/cache";
 import { revalidatePath } from "next/cache";
 
-/** GET /api/products/[id] — public single product */
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const product = await db.product.findUnique({
-    where: { id },
-    include: { media: { orderBy: { order: "asc" } }, category: true },
-  });
-  if (!product) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ product });
-}
+// NOTE: staff-only route. The public storefront never fetches products by
+// id over HTTP (deep links resolve against the server-rendered list), so no
+// public GET is exposed here — that also keeps drafts/SOLD items private.
 
 /** PUT — staff only */
 export async function PUT(
@@ -61,6 +51,12 @@ export async function PUT(
         gender: body.gender ?? undefined,
         vaccinated: body.vaccinated ?? undefined,
         neutered: body.neutered ?? undefined,
+        // New bio fields: present (even null) → update, absent → leave unchanged
+        temperament: body.temperament !== undefined ? (body.temperament || null) : undefined,
+        goodWithKids: body.goodWithKids !== undefined ? body.goodWithKids : undefined,
+        goodWithDogs: body.goodWithDogs !== undefined ? body.goodWithDogs : undefined,
+        goodWithCats: body.goodWithCats !== undefined ? body.goodWithCats : undefined,
+        sizeWhenGrown: body.sizeWhenGrown !== undefined ? (body.sizeWhenGrown || null) : undefined,
         brand: body.brand ?? undefined,
         stock: body.stock !== undefined ? Number(body.stock) : undefined,
         categoryId: body.categoryId ?? undefined,
