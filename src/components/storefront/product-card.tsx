@@ -124,7 +124,9 @@ export function ProductCard({
         {/* Pet meta: breed · gender · age */}
         {isPet ? (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            {product.breed && <span className="truncate">{product.breed}</span>}
+            {product.breed && (
+              <span className="max-w-full truncate">{product.breed}</span>
+            )}
             {genderIcon && <span className="flex items-center gap-0.5">{genderIcon}</span>}
             {product.age && (
               <span className="flex items-center gap-0.5">
@@ -142,9 +144,11 @@ export function ProductCard({
           </p>
         )}
 
-        {/* Price + CTA */}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <div className="flex flex-col">
+        {/* Price + CTA — stacked on mobile (2-col cards are too narrow for
+            price + "Meet Me" side by side; the row used to overflow and the
+            card's overflow-hidden clipped the button to "♥ Mee") */}
+        <div className="mt-auto flex w-full flex-col gap-2 pt-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex min-w-0 flex-col">
             <span className="text-base font-bold leading-none sm:text-lg">
               {formatCurrency(product.price)}
             </span>
@@ -157,7 +161,7 @@ export function ProductCard({
           <Button
             size="sm"
             variant={isPet ? "default" : "secondary"}
-            className="h-8 rounded-full px-4 text-xs font-semibold shadow-sm transition-transform active:scale-95 sm:h-9"
+            className="h-9 w-full rounded-full px-4 text-xs font-semibold shadow-sm transition-transform active:scale-95 sm:h-9 sm:w-auto"
             disabled={product.stock <= 0}
             onClick={(e) => {
               if (isPet) {
@@ -177,11 +181,11 @@ export function ProductCard({
           >
             {isPet ? (
               <>
-                <Heart className="h-3.5 w-3.5" /> Meet Me
+                <Heart className="h-3.5 w-3.5 shrink-0" /> Meet Me
               </>
             ) : (
               <>
-                <ShoppingCart className="h-3.5 w-3.5" /> Add
+                <ShoppingCart className="h-3.5 w-3.5 shrink-0" /> Add
               </>
             )}
           </Button>
